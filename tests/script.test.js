@@ -748,12 +748,15 @@ test('service title is updated to 오늘과 너의 타로 and Kakao AdFit slot i
   }
 });
 
-test('Coupang Partners lucky item card and banner config validate URLs and disclosure', () => {
+test('Coupang Partners dynamic banner and config validate URLs and disclosure', () => {
   const latestHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
   assert.match(latestHtml, /id="coupang-container"/);
-  assert.match(latestHtml, /id="coupang-lucky-link"/);
-  assert.match(latestHtml, /id="coupang-banner-iframe"/);
+  assert.match(latestHtml, /id="coupang-banner-frame"/);
+  assert.match(latestHtml, /ads-partners\.coupang\.com\/g\.js/);
+  assert.match(latestHtml, /"id":1060641/);
+  assert.match(latestHtml, /"trackingCode":"AF4503430"/);
+  assert.doesNotMatch(latestHtml, /행운 아이템 보러가기/);
   assert.match(latestHtml, /쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다/);
 
   const prevConfig = globalThis.APP_CONFIG;
