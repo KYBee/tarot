@@ -27,6 +27,7 @@ const MINOR_ARCANA_CONTENT = minorContentSource.MINOR_ARCANA_CONTENT || {};
 const APP_COPY = contentSource.APP_COPY || {};
 const SERVICE_TITLE = '오늘과 너의 타로';
 const DEFAULT_SHARE_BASE_URL = 'https://tarot-zeta-two.vercel.app/';
+const DEFAULT_COUPANG_PARTNERS_LINK = 'https://link.coupang.com/a/i3LZplPsqq';
 const KAKAO_SDK_MESSAGE = '카카오 공유를 열었어요.';
 const DAILY_STORAGE_KEY = 'tarot_daily_fortune_v1';
 const KAKAO_ADFIT_SCRIPT_SRC = 'https://t1.daumcdn.net/kas/static/ba.min.js';
@@ -726,7 +727,10 @@ function initKakaoAdfit() {
 
 function getCoupangPartnersConfig() {
   const runtimeConfig = (typeof globalThis !== 'undefined' && globalThis.APP_CONFIG) || {};
-  const rawLink = String(runtimeConfig.coupangPartnersLink || '').trim();
+  const hasExplicitLink = Object.prototype.hasOwnProperty.call(runtimeConfig, 'coupangPartnersLink');
+  const rawLink = String(
+    hasExplicitLink ? runtimeConfig.coupangPartnersLink || '' : DEFAULT_COUPANG_PARTNERS_LINK
+  ).trim();
   const rawBannerSrc = String(runtimeConfig.coupangPartnersBannerSrc || '').trim();
   const link = /^https?:\/\//i.test(rawLink) ? rawLink : '';
   const bannerSrc = /^https?:\/\//i.test(rawBannerSrc) ? rawBannerSrc : '';
