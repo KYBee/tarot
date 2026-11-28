@@ -782,15 +782,13 @@ function initCoupangPartners() {
     }
   }
 
-  if (bannerFrame && bannerIframe) {
-    if (coupang.bannerSrc) {
+  if (bannerFrame) {
+    if (bannerIframe && coupang.bannerSrc) {
       bannerIframe.setAttribute('src', coupang.bannerSrc);
       bannerIframe.setAttribute('width', coupang.width);
       bannerIframe.setAttribute('height', coupang.height);
-      setElementHidden(bannerFrame, false);
-    } else {
-      setElementHidden(bannerFrame, true);
     }
+    setElementHidden(bannerFrame, false);
   }
 
   setElementHidden(container, false);
