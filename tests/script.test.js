@@ -758,6 +758,9 @@ test('Coupang Partners lucky item card and banner config validate URLs and discl
 
   const prevConfig = globalThis.APP_CONFIG;
   try {
+    delete globalThis.APP_CONFIG;
+    assert.equal(tarot.getCoupangPartnersConfig().link, 'https://link.coupang.com/a/i3LZplPsqq');
+
     globalThis.APP_CONFIG = {
       coupangPartnersLink: 'https://link.coupang.com/a/TAROT777',
       coupangPartnersTitle: '라이더 웨이트 타로 카드 78장 세트'
