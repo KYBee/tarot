@@ -272,6 +272,7 @@ function buildDeck() {
       imagePath: getCardImagePath(number),
       keywords: content.keywords || [],
       symbolismDescription: content.symbolismDescription || '',
+      symbolismInterpretation: content.symbolismInterpretation || '',
       dailyMessage: content.dailyMessage || '',
       dailyAdvice: content.dailyAdvice || ''
     });
@@ -926,7 +927,8 @@ function renderDailyCardSection(card, options = {}) {
     'res-daily-meaning',
     Array.isArray(card.keywords) ? card.keywords.join(', ') : String(card.keywords || '')
   );
-  setElementText('res-daily-symbolism', card.symbolismDescription || '');
+  const symbolism = [card.symbolismDescription, card.symbolismInterpretation].filter(Boolean).join(' ');
+  setElementText('res-daily-symbolism', symbolism);
   setElementText('res-daily-message', card.dailyMessage || '');
   setElementText('res-daily-advice', card.dailyAdvice || '');
   setImageSource('res-daily-art', card.imagePath, `${card.name} 카드 이미지`);

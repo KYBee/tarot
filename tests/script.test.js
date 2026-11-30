@@ -777,3 +777,60 @@ test('Coupang Partners dynamic banner and config validate URLs and disclosure', 
     globalThis.APP_CONFIG = prevConfig;
   }
 });
+
+test('full-size cards display uncropped artwork and place both labels in a caption', () => {
+  const cardArt = styleCss.match(/^\.card-art\s*\{([^}]*)\}/m)?.[1] || '';
+  assert.match(cardArt, /object-fit:\s*contain/);
+  assert.doesNotMatch(cardArt, /border-radius:\s*[1-9]/);
+
+  for (const prefix of ['res-birth', 'res-persona', 'res-daily']) {
+    const resultCard = indexHtml.slice(indexHtml.indexOf('id="' + prefix + '-art"'));
+    const caption = resultCard.match(/^[^>]*>\s*<div class="card-caption">([\s\S]*?)<\/div>/)?.[1] || '';
+    assert.ok(caption.includes('id="' + prefix + '-num"'), prefix + ' number');
+    assert.ok(caption.includes('id="' + prefix + '-name"'), prefix + ' name');
+  }
+});
+
+test('updated card symbolism matches the content guides', () => {
+  const profileDoc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'content-cards.md'), 'utf8');
+  const dailyDoc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'content-daily-cards.md'), 'utf8');
+
+  for (const card of tarot.buildDeck()) {
+    if (card.arcana === 'major') {
+      assert.ok(profileDoc.includes('**그림 속 상징:** ' + card.symbolismDescription), card.id);
+      assert.ok(profileDoc.includes('**왜 이렇게 읽을까요?:** ' + card.symbolismInterpretation), card.id);
+    } else {
+      assert.ok(dailyDoc.includes('- 그림 속 상징: ' + card.symbolismDescription), card.id);
+    }
+  }
+});
+
+test('daily results display the pictured details and their interpretation for major and minor cards', () => {
+  const elements = new Map();
+  const originalGetElementById = global.document.getElementById;
+  global.document.getElementById = (id) => {
+    if (!elements.has(id)) {
+      elements.set(id, createMockElement());
+    }
+    return elements.get(id);
+  };
+
+  try {
+    const major = tarot.getDailyCardContent('major-08');
+    tarot.renderDailyCardSection(major);
+    assert.equal(
+      elements.get('res-daily-symbolism').textContent,
+      major.symbolismDescription + ' ' + tarot.getCardContent(8).symbolismInterpretation
+    );
+
+    const minor = tarot.getDailyCardContent('pentacles-04');
+    tarot.renderDailyCardSection(minor);
+    const interpretation = elements.get('res-daily-symbolism').textContent;
+    assert.equal(interpretation, minor.symbolismDescription);
+    assert.match(interpretation, /(?:금화|펜타클)\s*(?:네\s*개|4개)|네\s*개의\s*(?:금화|펜타클)/);
+    assert.match(interpretation, /머리\s*위|왕관\s*위/);
+    assert.match(interpretation, /발밑|발아래|발\s*아래/);
+  } finally {
+    global.document.getElementById = originalGetElementById;
+  }
+});
