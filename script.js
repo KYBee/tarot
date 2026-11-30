@@ -1265,6 +1265,7 @@ async function shareDailyCard(card = currentDailyCard) {
     return 'unavailable';
   }
 
+  const round = dailyRound;
   const shareText = getDailyShareText(card);
   const shareUrl = getShareUrl();
   const kakaoPayload = buildDailyKakaoSharePayload(card);
@@ -1286,17 +1287,29 @@ async function shareDailyCard(card = currentDailyCard) {
         text: shareText,
         url: shareUrl
       });
-      setDailyShareFeedback('공유 시트를 열었어요.');
+      if (round === dailyRound) {
+        setDailyShareFeedback('공유 시트를 열었어요.');
+      }
       return 'web-share';
     } catch (error) {
       if (error?.name === 'AbortError') {
-        setDailyShareFeedback('');
+        if (round === dailyRound) {
+          setDailyShareFeedback('');
+        }
         return 'cancelled';
       }
     }
   }
 
+  if (round !== dailyRound) {
+    return 'unavailable';
+  }
+
   const copied = await copyShareText(shareText);
+  if (round !== dailyRound) {
+    return copied ? 'copied' : 'unavailable';
+  }
+
   if (copied) {
     setDailyShareFeedback(APP_COPY.messages?.shareFallback || '결과 텍스트를 복사했어요.');
     return 'copied';
@@ -1528,7 +1541,7 @@ function bindEvents() {
   dailyShareButton?.addEventListener('click', handleDailyShare);
   dailyRedrawButton?.addEventListener('click', () => {
     openDailyScreen();
-    dailyReshuffleButton?.focus?.({ preventScroll: true });
+    document.getElementById('daily-guide')?.focus({ preventScroll: true });
   });
   dailyRestartButton?.addEventListener('click', resetView);
   [birthYearInput, birthMonthInput, birthDayInput].forEach((input) => {

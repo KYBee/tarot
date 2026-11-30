@@ -720,6 +720,24 @@ test('shareDailyCard falls back to clipboard when the share sheet fails', async 
   assert.match(copiedText, /오늘의 카드: 소드 에이스/);
 });
 
+test('a pending daily clipboard copy does not show feedback on the next draw', async (t) => {
+  const feedback = createMockElement();
+  const getElement = global.document.getElementById;
+  t.mock.method(global.document, 'getElementById', (id) => {
+    return id === 'daily-share-feedback' ? feedback : getElement(id);
+  });
+
+  let finishCopy;
+  const pendingCopy = new Promise((resolve) => { finishCopy = resolve; });
+  await withMockNavigator({ clipboard: { writeText: () => pendingCopy } }, async () => {
+    const sharing = tarot.shareDailyCard(tarot.getDailyCardContent('swords-01'));
+    tarot.openDailyScreen();
+    finishCopy();
+    assert.equal(await sharing, 'copied');
+    assert.equal(feedback.textContent, '');
+  });
+});
+
 test('daily spread supports two-step card levitation, reshuffle, and 3D stage flip markup', () => {
   const latestHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const latestCss = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
