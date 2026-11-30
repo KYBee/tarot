@@ -36,7 +36,7 @@
 - `name`, `englishName`: 한국어 카드명과 보조 영어명.
 - `keywords`: 기본 의미에 사용하는 짧은 키워드 3~5개.
 - `tagline`: 카드 성향을 압축한 한 줄 정체성.
-- `symbolismDescription`: Rider-Waite-Smith 계열 이미지에서 실제로 확인되는 주요 장면과 요소.
+- `symbolismDescription`: Rider-Waite-Smith 계열 이미지에서 실제로 확인되는 주요 장면과 상징의 개수·위치·의미.
 - `symbolismInterpretation`: 앞의 요소가 카드 의미와 성향 해석으로 이어지는 이유.
 - `profileDescription`: `그래서 어떤 사람인가`에 사용하는 공통 성향 설명이자 예외 상황 fallback.
 - `strengthDescription`, `shadowDescription`: 성향이 자원으로 작동할 때의 강점과 과해질 때의 부담.
@@ -109,7 +109,7 @@
 
 ### 오늘의 운세 (78장)
 
-- 메이저 22장(`data/card-content.js`)과 마이너 56장(`data/minor-arcana-content.js`) 모두 `keywords`, `symbolismDescription`, `dailyMessage`, `dailyAdvice`를 가진다.
+- 메이저 22장(`data/card-content.js`)과 마이너 56장(`data/minor-arcana-content.js`) 모두 `keywords`, `symbolismDescription`, `dailyMessage`, `dailyAdvice`를 가지며, 메이저 카드는 `symbolismInterpretation`을 함께 연결해 그림 속 상징과 해석 의미를 함께 보여준다.
 - 정방향만 사용하며, 카드 비주얼·기본 의미·그림 속 상징·오늘의 메시지·오늘의 한 줄 조언 순서로 렌더링한다.
 
 ## 7. 데이터 관리 원칙
