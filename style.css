@@ -803,6 +803,10 @@ body {
     padding-bottom: 20px;
 }
 
+#daily-redraw:not([hidden]) + #daily-restart {
+    margin-top: 10px;
+}
+
 .adfit-banner-section {
     width: 100%;
     max-width: 420px;
@@ -1458,20 +1462,6 @@ body {
         opacity: 1;
         transform: translateY(0);
     }
-}
-
-.daily-lock-notice {
-    max-width: 410px;
-    width: 100%;
-    padding: 12px 16px;
-    margin-bottom: 6px;
-    border-radius: 14px;
-    border: 1px solid rgba(212, 175, 55, 0.38);
-    background: rgba(212, 175, 55, 0.08);
-    color: var(--accent-gold-strong);
-    font-size: 0.82rem;
-    line-height: 1.55;
-    text-align: center;
 }
 
 #res-daily-num.is-minor-badge {

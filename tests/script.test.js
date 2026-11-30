@@ -576,32 +576,50 @@ test('shuffleDeck deterministically shuffles 78 cards without mutation or loss',
   );
 });
 
-test('saveDailyCard and getSavedDailyCard lock the daily card for the same day only', () => {
-  assert.equal(typeof tarot.saveDailyCard, 'function');
-  assert.equal(typeof tarot.getSavedDailyCard, 'function');
-
-  const store = new Map();
-  const mockStorage = {
-    getItem(key) {
-      return store.has(key) ? store.get(key) : null;
-    },
-    setItem(key, value) {
-      store.set(key, String(value));
+test('reopening daily fortune clears the result and ignores a pending reveal', () => {
+  const originalDocument = global.document;
+  const originalWindow = global.window;
+  const elements = new Map();
+  const timers = [];
+  const getElement = (id) => {
+    if (!elements.has(id)) {
+      elements.set(id, createMockElement());
     }
+    return elements.get(id);
+  };
+  global.document = { ...originalDocument, getElementById: getElement };
+  global.window = {
+    ...originalWindow,
+    setTimeout(callback) { timers.push(callback); }
   };
 
-  const today = new Date('2026-11-27T09:30:00+09:00');
-  const tomorrow = new Date('2026-11-28T00:05:00+09:00');
+  try {
+    const assertFreshSpread = () => {
+      assert.equal(getElement('daily-spread-stage').hidden, false);
+      for (const id of ['daily-result-panel', 'daily-draw-confirm', 'daily-redraw', 'share-daily']) {
+        assert.equal(getElement(id).hidden, true, id);
+      }
+    };
 
-  assert.equal(tarot.getSavedDailyCard(today, mockStorage), null);
+    tarot.openDailyScreen();
+    assertFreshSpread();
+    tarot.handleDailyPick('pentacles-04');
+    timers.shift()();
+    timers.shift()();
+    assert.equal(getElement('res-daily-name').textContent, '펜타클 4');
+    assert.equal(getElement('daily-redraw').hidden, false);
 
-  tarot.saveDailyCard('wands-01', today, mockStorage);
-  const savedToday = tarot.getSavedDailyCard(today, mockStorage);
-  assert.ok(savedToday);
-  assert.equal(savedToday.id, 'wands-01');
-  assert.equal(savedToday.name, '완드 에이스');
-
-  assert.equal(tarot.getSavedDailyCard(tomorrow, mockStorage), null);
+    tarot.openDailyScreen();
+    assertFreshSpread();
+    tarot.handleDailyPick('major-00');
+    tarot.openDailyScreen();
+    timers.shift()();
+    assertFreshSpread();
+    assert.equal(timers.length, 0);
+  } finally {
+    global.document = originalDocument;
+    global.window = originalWindow;
+  }
 });
 
 test('getDailyShareText and buildDailyKakaoSharePayload include daily card details', () => {
@@ -622,11 +640,19 @@ test('getDailyShareText and buildDailyKakaoSharePayload include daily card detai
   assert.match(payload.text, /오늘의 카드: 완드 에이스/);
 });
 
-test('index.html includes daily fortune screen, mode selector, and minor arcana data script', () => {
+test('index.html includes daily fortune screen, mode selector with daily first, redraw action, and minor arcana data script', () => {
   const latestHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
-  assert.match(latestHtml, /id="mode-birth"/);
   assert.match(latestHtml, /id="mode-daily"/);
+  assert.match(latestHtml, /id="mode-birth"/);
+  assert.ok(
+    latestHtml.indexOf('id="mode-daily"') < latestHtml.indexOf('id="mode-birth"'),
+    'mode-daily should be placed before mode-birth on landing'
+  );
+  assert.ok(
+    latestHtml.indexOf('id="mode-birth"') < latestHtml.indexOf('id="birth-input-card"'),
+    'birth-input-card should remain on landing below mode selector'
+  );
   assert.match(latestHtml, /id="daily"/);
   assert.match(latestHtml, /id="daily-spread"/);
   assert.match(latestHtml, /id="daily-result-panel"/);
@@ -637,6 +663,7 @@ test('index.html includes daily fortune screen, mode selector, and minor arcana 
   assert.match(latestHtml, /id="res-daily-message"/);
   assert.match(latestHtml, /id="res-daily-advice"/);
   assert.match(latestHtml, /id="share-daily"/);
+  assert.match(latestHtml, /id="daily-redraw"[^>]*>다시 뽑기<\/button>/);
   assert.match(latestHtml, /id="daily-restart"/);
   assert.match(latestHtml, /<script src="data\/minor-arcana-content\.js"><\/script>/);
 });

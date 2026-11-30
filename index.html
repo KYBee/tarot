@@ -31,13 +31,13 @@
                 </header>
 
                 <div class="mode-selector" role="group" aria-label="타로 메뉴 선택">
-                    <button type="button" id="mode-birth" class="mode-btn active" aria-pressed="true">
-                        <span class="mode-btn-label">탄생카드 보기</span>
-                        <span class="mode-btn-desc">생년월일로 읽는 타고난 성향과 연도 흐름</span>
-                    </button>
                     <button type="button" id="mode-daily" class="mode-btn" aria-pressed="false">
                         <span class="mode-btn-label">오늘의 운세</span>
                         <span class="mode-btn-desc">78장 타로 덱에서 직접 고르는 오늘의 한 장</span>
+                    </button>
+                    <button type="button" id="mode-birth" class="mode-btn active" aria-pressed="true">
+                        <span class="mode-btn-label">탄생카드 보기</span>
+                        <span class="mode-btn-desc">생년월일로 읽는 타고난 성향과 연도 흐름</span>
                     </button>
                 </div>
 
@@ -298,7 +298,6 @@
                 </div>
 
                 <div class="item-content daily-result-panel" id="daily-result-panel" hidden>
-                    <p class="daily-lock-notice" id="daily-lock-notice" hidden>오늘 이미 뽑은 카드예요. 하루 동안 같은 카드로 오늘의 흐름을 읽습니다.</p>
                     <div class="daily-stage-wrapper">
                         <div class="stage-aura" aria-hidden="true"></div>
                         <div class="stage-sparkles" aria-hidden="true">
@@ -355,6 +354,7 @@
                 <div class="bottom-actions padding-x">
                     <button id="share-daily" class="btn-share" hidden>카카오톡으로 오늘의 운세 공유하기</button>
                     <p id="daily-share-feedback" class="share-feedback" aria-live="polite"></p>
+                    <button type="button" id="daily-redraw" class="btn-secondary" hidden>다시 뽑기</button>
                     <button id="daily-restart" class="btn-secondary">처음으로</button>
                 </div>
             </div>
