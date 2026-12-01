@@ -640,19 +640,18 @@ test('getDailyShareText and buildDailyKakaoSharePayload include daily card detai
   assert.match(payload.text, /오늘의 카드: 완드 에이스/);
 });
 
-test('index.html includes daily fortune screen, mode selector with daily first, redraw action, and minor arcana data script', () => {
+test('index.html focuses landing on daily tarot CTA, hides birth input form, and orders daily reading message before symbolism', () => {
   const latestHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
-  assert.match(latestHtml, /id="mode-daily"/);
-  assert.match(latestHtml, /id="mode-birth"/);
-  assert.ok(
-    latestHtml.indexOf('id="mode-daily"') < latestHtml.indexOf('id="mode-birth"'),
-    'mode-daily should be placed before mode-birth on landing'
-  );
-  assert.ok(
-    latestHtml.indexOf('id="mode-birth"') < latestHtml.indexOf('id="birth-input-card"'),
-    'birth-input-card should remain on landing below mode selector'
-  );
+  assert.match(latestHtml, /id="mode-daily"[^>]*class="[^"]*btn-primary[^"]*"/);
+  assert.match(latestHtml, /id="mode-daily"[^>]*>오늘의 운세 보기<\/button>/);
+  assert.doesNotMatch(latestHtml, /class="mode-selector"/);
+  assert.doesNotMatch(latestHtml, /id="mode-birth"/);
+  assert.match(latestHtml, /id="birth-input-card"[^>]*\bhidden\b/);
+  assert.match(latestHtml, /id="birth-year"/);
+  assert.match(latestHtml, /id="cta-start"/);
+  assert.match(latestHtml, /class="[^"]*landing-card-emblem[^"]*"/);
+
   assert.match(latestHtml, /id="daily"/);
   assert.match(latestHtml, /id="daily-spread"/);
   assert.match(latestHtml, /id="daily-result-panel"/);
@@ -662,10 +661,48 @@ test('index.html includes daily fortune screen, mode selector with daily first, 
   assert.match(latestHtml, /id="res-daily-symbolism"/);
   assert.match(latestHtml, /id="res-daily-message"/);
   assert.match(latestHtml, /id="res-daily-advice"/);
+  assert.ok(
+    latestHtml.indexOf('id="res-daily-message"') < latestHtml.indexOf('id="res-daily-advice"'),
+    'daily message should appear before daily advice'
+  );
+  assert.ok(
+    latestHtml.indexOf('id="res-daily-advice"') < latestHtml.indexOf('id="res-daily-meaning"'),
+    'daily advice should appear before basic meaning'
+  );
+  assert.ok(
+    latestHtml.indexOf('id="res-daily-meaning"') < latestHtml.indexOf('id="res-daily-symbolism"'),
+    'basic meaning should appear before symbolism'
+  );
   assert.match(latestHtml, /id="share-daily"/);
   assert.match(latestHtml, /id="daily-redraw"[^>]*>다시 뽑기<\/button>/);
   assert.match(latestHtml, /id="daily-restart"/);
   assert.match(latestHtml, /<script src="data\/minor-arcana-content\.js"><\/script>/);
+});
+
+test('openDailyScreen focuses daily-guide for immediate keyboard and screen-reader guidance', () => {
+  const originalDocument = global.document;
+  const elements = new Map();
+  let focusedOptions = null;
+  const getElement = (id) => {
+    if (!elements.has(id)) {
+      const el = createMockElement();
+      if (id === 'daily-guide') {
+        el.focus = (opts) => {
+          focusedOptions = opts || {};
+        };
+      }
+      elements.set(id, el);
+    }
+    return elements.get(id);
+  };
+  global.document = { ...originalDocument, getElementById: getElement };
+
+  try {
+    tarot.openDailyScreen();
+    assert.deepEqual(focusedOptions, { preventScroll: true });
+  } finally {
+    global.document = originalDocument;
+  }
 });
 
 test('shareDailyCard does not copy text when the user cancels the share sheet', async () => {

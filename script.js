@@ -862,7 +862,6 @@ function renderDailyCardSection(card, options = {}) {
     return;
   }
 
-  setElementText('daily-type-def', APP_COPY.daily?.definition || '78장의 타로 덱에서 오늘 하루의 흐름과 마주할 카드를 한 장 고릅니다.');
   setElementText('res-daily-num', getDailyBadgeText(card));
   setElementText('res-daily-name', card.name);
   setElementText(
@@ -901,7 +900,7 @@ function updateDailySelectionStatus(index = null) {
 
   if (index === null || index === undefined) {
     setElementText('daily-selection-status', '');
-    setElementText('daily-guide', '뒤집어진 카드를 좌우로 드래그해 살펴보고, 끌리는 카드를 골라보세요.');
+    setElementText('daily-guide', '카드를 옆으로 밀거나 끌어서 한 장을 골라보세요.');
     statusEl?.classList.remove('is-active');
     setElementHidden(statusEl, true);
     setElementHidden(confirmBtn, true);
@@ -911,11 +910,11 @@ function updateDailySelectionStatus(index = null) {
   const orderLabel = index + 1;
   setElementText(
     'daily-selection-status',
-    `${orderLabel}번째 카드 선택됨 · 카드를 한 번 더 탭하면 뒤집힙니다`
+    `${orderLabel}번째 카드 선택됨`
   );
   setElementText(
     'daily-guide',
-    '이 카드에서 끌림이 느껴진다면 카드를 한 번 더 탭하거나 아래 버튼을 눌러보세요.'
+    '고른 카드를 한 번 더 누르거나 아래 버튼으로 뒤집어보세요.'
   );
   statusEl?.classList.add('is-active');
   setElementHidden(statusEl, false);
@@ -1204,7 +1203,9 @@ function handleDailyPick(cardId = selectedDailyCardId, pickedButton = null) {
 
       if (typeof document !== 'undefined') {
         setElementHidden(document.getElementById('daily-redraw'), false);
-        document.getElementById('daily-result-panel')?.scrollIntoView?.({
+        const resultPanel = document.getElementById('daily-result-panel');
+        resultPanel?.focus?.({ preventScroll: true });
+        resultPanel?.scrollIntoView?.({
           behavior: 'smooth',
           block: 'start'
         });
@@ -1256,6 +1257,9 @@ function openDailyScreen() {
   }
   if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  if (typeof document !== 'undefined') {
+    document.getElementById('daily-guide')?.focus?.({ preventScroll: true });
   }
 }
 
@@ -1515,7 +1519,6 @@ function bindEvents() {
   const startButton = document.getElementById('cta-start');
   const restartButton = document.getElementById('restart');
   const shareButton = document.getElementById('share-kakao');
-  const modeBirthButton = document.getElementById('mode-birth');
   const modeDailyButton = document.getElementById('mode-daily');
   const dailyDrawConfirmButton = document.getElementById('daily-draw-confirm');
   const dailyReshuffleButton = document.getElementById('daily-reshuffle');
@@ -1529,21 +1532,17 @@ function bindEvents() {
   startButton?.addEventListener('click', handleStart);
   restartButton?.addEventListener('click', resetView);
   shareButton?.addEventListener('click', handleShare);
-  modeBirthButton?.addEventListener('click', () => {
-    showScreen('landing');
-    birthYearInput?.focus?.();
-  });
   modeDailyButton?.addEventListener('click', openDailyScreen);
   dailyDrawConfirmButton?.addEventListener('click', () => {
     handleDailyPick(selectedDailyCardId);
   });
   dailyReshuffleButton?.addEventListener('click', reshuffleDailySpread);
   dailyShareButton?.addEventListener('click', handleDailyShare);
-  dailyRedrawButton?.addEventListener('click', () => {
-    openDailyScreen();
-    document.getElementById('daily-guide')?.focus({ preventScroll: true });
+  dailyRedrawButton?.addEventListener('click', openDailyScreen);
+  dailyRestartButton?.addEventListener('click', () => {
+    resetView();
+    modeDailyButton?.focus?.();
   });
-  dailyRestartButton?.addEventListener('click', resetView);
   [birthYearInput, birthMonthInput, birthDayInput].forEach((input) => {
     input?.addEventListener('input', handleBirthFieldInput);
     input?.addEventListener('blur', handleBirthFieldBlur);
