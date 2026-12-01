@@ -29,7 +29,6 @@ const SERVICE_TITLE = '오늘과 너의 타로';
 const DEFAULT_SHARE_BASE_URL = 'https://tarot-zeta-two.vercel.app/';
 const DEFAULT_COUPANG_PARTNERS_LINK = 'https://link.coupang.com/a/i3LZplPsqq';
 const KAKAO_SDK_MESSAGE = '카카오 공유를 열었어요.';
-const DAILY_STORAGE_KEY = 'tarot_daily_fortune_v1';
 const KAKAO_ADFIT_SCRIPT_SRC = 'https://t1.daumcdn.net/kas/static/ba.min.js';
 const CARD_IMAGE_FILES = {
   0: 'img/00-TheFool.png',
@@ -62,6 +61,7 @@ let currentDailyDeck = [];
 let selectedDailyCardId = null;
 let selectedDailyCardIndex = null;
 let isDailyPicking = false;
+let dailyRound = 0;
 let suppressNextSpreadClick = false;
 
 function sumDigits(number) {
@@ -318,64 +318,6 @@ function shuffleDeck(deck, rng = Math.random) {
   }
 
   return copy;
-}
-
-function formatDailyDateKey(now = new Date()) {
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-function getDefaultStorage() {
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      return window.localStorage;
-    }
-  } catch (error) {
-    return null;
-  }
-  return null;
-}
-
-function getSavedDailyCard(now = new Date(), storage = getDefaultStorage()) {
-  if (!storage || typeof storage.getItem !== 'function') {
-    return null;
-  }
-
-  try {
-    const raw = storage.getItem(DAILY_STORAGE_KEY);
-    if (!raw) {
-      return null;
-    }
-
-    const parsed = JSON.parse(raw);
-    const todayKey = formatDailyDateKey(now);
-    if (!parsed || parsed.dateKey !== todayKey || !parsed.cardId) {
-      return null;
-    }
-
-    return getDailyCardContent(parsed.cardId);
-  } catch (error) {
-    return null;
-  }
-}
-
-function saveDailyCard(cardId, now = new Date(), storage = getDefaultStorage()) {
-  if (!storage || typeof storage.setItem !== 'function' || !cardId) {
-    return false;
-  }
-
-  try {
-    const payload = JSON.stringify({
-      dateKey: formatDailyDateKey(now),
-      cardId: String(cardId).trim()
-    });
-    storage.setItem(DAILY_STORAGE_KEY, payload);
-    return true;
-  } catch (error) {
-    return false;
-  }
 }
 
 function formatDigitsExpression(value) {
@@ -938,7 +880,6 @@ function renderDailyCardSection(card, options = {}) {
     const stageCard = document.getElementById('daily-card-visual');
     const readingBox = document.getElementById('daily-reading-box');
     badgeEl?.classList.toggle('is-minor-badge', card.arcana === 'minor');
-    setElementHidden(document.getElementById('daily-lock-notice'), !options.isLockedToday);
     setElementHidden(document.getElementById('daily-result-panel'), false);
     setElementHidden(document.getElementById('share-daily'), false);
 
@@ -1180,10 +1121,22 @@ function reshuffleDailySpread() {
   const spreadTrack = typeof document !== 'undefined' ? document.getElementById('daily-spread') : null;
   spreadTrack?.classList.add('is-shuffling');
 
+  const round = dailyRound;
   const finishShuffle = () => {
+    if (round !== dailyRound) {
+      return;
+    }
+
+    spreadTrack?.classList.remove('is-shuffling');
+    if (isDailyPicking || currentDailyCard) {
+      return;
+    }
+
+    selectedDailyCardId = null;
+    selectedDailyCardIndex = null;
+    updateDailySelectionStatus(null);
     currentDailyDeck = shuffleDeck(buildDeck());
     renderDailySpread(currentDailyDeck);
-    spreadTrack?.classList.remove('is-shuffling');
     if (spreadTrack) {
       spreadTrack.scrollLeft = Math.max(0, (spreadTrack.scrollWidth - spreadTrack.clientWidth) / 3);
     }
@@ -1208,7 +1161,7 @@ function handleDailyPick(cardId = selectedDailyCardId, pickedButton = null) {
 
   isDailyPicking = true;
   currentDailyCard = card;
-  saveDailyCard(card.id);
+  const round = dailyRound;
 
   if (typeof document !== 'undefined') {
     document.querySelectorAll('.spread-card').forEach((button) => {
@@ -1222,12 +1175,16 @@ function handleDailyPick(cardId = selectedDailyCardId, pickedButton = null) {
   }
 
   const startStageCeremony = () => {
+    if (round !== dailyRound) {
+      return;
+    }
+
     const spreadStage = typeof document !== 'undefined' ? document.getElementById('daily-spread-stage') : null;
     const stageCard = typeof document !== 'undefined' ? document.getElementById('daily-card-visual') : null;
     const readingBox = typeof document !== 'undefined' ? document.getElementById('daily-reading-box') : null;
 
     spreadStage?.classList.add('is-drawing');
-    renderDailyCardSection(card, { isLockedToday: false, animateFlip: true });
+    renderDailyCardSection(card, { animateFlip: true });
     setDailyShareFeedback('');
 
     // 1단계: 중앙 스테이지에 카드 뒷면 상태로 등장
@@ -1236,12 +1193,17 @@ function handleDailyPick(cardId = selectedDailyCardId, pickedButton = null) {
     readingBox?.classList.add('is-revealing');
 
     const completeFlip = () => {
+      if (round !== dailyRound) {
+        return;
+      }
+
       setElementHidden(spreadStage, true);
       spreadStage?.classList.remove('is-drawing');
       stageCard?.classList.add('is-flipped');
       isDailyPicking = false;
 
       if (typeof document !== 'undefined') {
+        setElementHidden(document.getElementById('daily-redraw'), false);
         document.getElementById('daily-result-panel')?.scrollIntoView?.({
           behavior: 'smooth',
           block: 'start'
@@ -1264,33 +1226,34 @@ function handleDailyPick(cardId = selectedDailyCardId, pickedButton = null) {
 }
 
 function openDailyScreen() {
+  dailyRound += 1;
   isDailyPicking = false;
+  suppressNextSpreadClick = false;
+  currentDailyCard = null;
   selectedDailyCardId = null;
   selectedDailyCardIndex = null;
   setDailyShareFeedback('');
   updateDailySelectionStatus(null);
 
-  const savedCard = getSavedDailyCard();
   const spreadStage = typeof document !== 'undefined' ? document.getElementById('daily-spread-stage') : null;
   const resultPanel = typeof document !== 'undefined' ? document.getElementById('daily-result-panel') : null;
   const shareBtn = typeof document !== 'undefined' ? document.getElementById('share-daily') : null;
+  const redrawBtn = typeof document !== 'undefined' ? document.getElementById('daily-redraw') : null;
+  const spreadTrack = typeof document !== 'undefined' ? document.getElementById('daily-spread') : null;
 
   spreadStage?.classList.remove('is-drawing');
-
-  if (savedCard) {
-    currentDailyCard = savedCard;
-    setElementHidden(spreadStage, true);
-    renderDailyCardSection(savedCard, { isLockedToday: true });
-  } else {
-    currentDailyCard = null;
-    currentDailyDeck = shuffleDeck(buildDeck());
-    setElementHidden(spreadStage, false);
-    setElementHidden(resultPanel, true);
-    setElementHidden(shareBtn, true);
-    renderDailySpread(currentDailyDeck);
-  }
+  spreadTrack?.classList.remove('is-shuffling', 'is-dragging');
+  currentDailyDeck = shuffleDeck(buildDeck());
+  setElementHidden(spreadStage, false);
+  setElementHidden(resultPanel, true);
+  setElementHidden(shareBtn, true);
+  setElementHidden(redrawBtn, true);
+  renderDailySpread(currentDailyDeck);
 
   showScreen('daily');
+  if (spreadTrack) {
+    spreadTrack.scrollLeft = 0;
+  }
   if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -1302,6 +1265,7 @@ async function shareDailyCard(card = currentDailyCard) {
     return 'unavailable';
   }
 
+  const round = dailyRound;
   const shareText = getDailyShareText(card);
   const shareUrl = getShareUrl();
   const kakaoPayload = buildDailyKakaoSharePayload(card);
@@ -1323,17 +1287,29 @@ async function shareDailyCard(card = currentDailyCard) {
         text: shareText,
         url: shareUrl
       });
-      setDailyShareFeedback('공유 시트를 열었어요.');
+      if (round === dailyRound) {
+        setDailyShareFeedback('공유 시트를 열었어요.');
+      }
       return 'web-share';
     } catch (error) {
       if (error?.name === 'AbortError') {
-        setDailyShareFeedback('');
+        if (round === dailyRound) {
+          setDailyShareFeedback('');
+        }
         return 'cancelled';
       }
     }
   }
 
+  if (round !== dailyRound) {
+    return 'unavailable';
+  }
+
   const copied = await copyShareText(shareText);
+  if (round !== dailyRound) {
+    return copied ? 'copied' : 'unavailable';
+  }
+
   if (copied) {
     setDailyShareFeedback(APP_COPY.messages?.shareFallback || '결과 텍스트를 복사했어요.');
     return 'copied';
@@ -1406,6 +1382,7 @@ function handleShare() {
 }
 
 function resetView() {
+  dailyRound += 1;
   currentProfile = null;
   currentDailyCard = null;
   selectedDailyCardId = null;
@@ -1543,6 +1520,7 @@ function bindEvents() {
   const dailyDrawConfirmButton = document.getElementById('daily-draw-confirm');
   const dailyReshuffleButton = document.getElementById('daily-reshuffle');
   const dailyShareButton = document.getElementById('share-daily');
+  const dailyRedrawButton = document.getElementById('daily-redraw');
   const dailyRestartButton = document.getElementById('daily-restart');
   const birthYearInput = document.getElementById('birth-year');
   const birthMonthInput = document.getElementById('birth-month');
@@ -1561,6 +1539,10 @@ function bindEvents() {
   });
   dailyReshuffleButton?.addEventListener('click', reshuffleDailySpread);
   dailyShareButton?.addEventListener('click', handleDailyShare);
+  dailyRedrawButton?.addEventListener('click', () => {
+    openDailyScreen();
+    document.getElementById('daily-guide')?.focus({ preventScroll: true });
+  });
   dailyRestartButton?.addEventListener('click', resetView);
   [birthYearInput, birthMonthInput, birthDayInput].forEach((input) => {
     input?.addEventListener('input', handleBirthFieldInput);
@@ -1605,9 +1587,6 @@ const exported = {
   buildDeck,
   getDailyCardContent,
   shuffleDeck,
-  formatDailyDateKey,
-  getSavedDailyCard,
-  saveDailyCard,
   getShareUrl,
   getShareText,
   getDailyShareText,
