@@ -16,7 +16,7 @@
 - 키가 없거나 SDK 호출이 실패하면 Web Share API -> 클립보드 복사 -> alert 순서로 fallback한다.
 - 사용자가 Web Share 시트를 취소(`AbortError`)하면 복사로 넘어가지 않고 그대로 끝낸다.
 - 운영 환경에서 실제 카카오 공유가 동작하는지는 Vercel 환경변수와 Kakao Developers 도메인 설정 후 확인해야 한다.
-- 결과별 고정 URL은 아직 없다. 공유 링크는 항상 `shareBaseUrl`이다.
+- 공유 링크는 `shareBaseUrl`을 사용하고, 오늘의 운세 공유 링크를 열면 랜딩 화면에서 시작한다. 예전 주소 끝에 `#daily`가 붙어 있어도 랜딩을 보여준다.
 
 ## 2. 적용 방식
 
