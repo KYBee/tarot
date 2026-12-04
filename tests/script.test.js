@@ -605,6 +605,9 @@ test('reopening daily fortune clears the result and ignores a pending reveal', (
     assertFreshSpread();
     tarot.handleDailyPick('pentacles-04');
     timers.shift()();
+    for (const id of ['daily-headline-box', 'daily-details', 'share-daily']) {
+      assert.equal(getElement(id).hidden, true, id);
+    }
     timers.shift()();
     assert.equal(getElement('res-daily-name').textContent, '펜타클 4');
     assert.equal(getElement('daily-redraw').hidden, false);
@@ -662,12 +665,20 @@ test('index.html focuses landing on daily tarot CTA, hides birth input form, and
   assert.match(latestHtml, /id="res-daily-message"/);
   assert.match(latestHtml, /id="res-daily-advice"/);
   assert.ok(
-    latestHtml.indexOf('id="res-daily-message"') < latestHtml.indexOf('id="res-daily-advice"'),
-    'daily message should appear before daily advice'
+    latestHtml.indexOf('id="res-daily-advice"') < latestHtml.indexOf('id="res-daily-art"'),
+    'one-line flow should appear before the card artwork'
   );
   assert.ok(
-    latestHtml.indexOf('id="res-daily-advice"') < latestHtml.indexOf('id="res-daily-meaning"'),
-    'daily advice should appear before basic meaning'
+    latestHtml.indexOf('id="res-daily-art"') < latestHtml.indexOf('id="daily-details"'),
+    'card artwork should appear before collapsed details'
+  );
+  assert.ok(
+    latestHtml.indexOf('id="daily-details"') < latestHtml.indexOf('id="res-daily-message"'),
+    'daily message should live inside collapsed details'
+  );
+  assert.ok(
+    latestHtml.indexOf('id="res-daily-message"') < latestHtml.indexOf('id="res-daily-meaning"'),
+    'daily message should appear before basic meaning'
   );
   assert.ok(
     latestHtml.indexOf('id="res-daily-meaning"') < latestHtml.indexOf('id="res-daily-symbolism"'),
@@ -677,6 +688,7 @@ test('index.html focuses landing on daily tarot CTA, hides birth input form, and
   assert.match(latestHtml, /id="daily-redraw"[^>]*>다시 뽑기<\/button>/);
   assert.match(latestHtml, /id="daily-restart"/);
   assert.match(latestHtml, /<script src="data\/minor-arcana-content\.js"><\/script>/);
+  assert.match(latestHtml, /<script src="data\/topic-readings\.js"><\/script>/);
 });
 
 test('openDailyScreen focuses daily-guide for immediate keyboard and screen-reader guidance', () => {
@@ -914,5 +926,122 @@ test('daily results display the pictured details and their interpretation for ma
     assert.match(interpretation, /발밑|발아래|발\s*아래/);
   } finally {
     global.document.getElementById = originalGetElementById;
+  }
+});
+
+test('landing provides 4 topic radios and conditional 3 horizon radios for non-daily topics', () => {
+  const latestHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const topicValues = [...latestHtml.matchAll(/name="reading-topic"\s+value="([^"]+)"/g)].map((m) => m[1]);
+  const horizonValues = [...latestHtml.matchAll(/name="reading-horizon"\s+value="([^"]+)"/g)].map((m) => m[1]);
+
+  assert.deepEqual(topicValues, ['daily', 'love', 'money', 'situation']);
+  assert.deepEqual(horizonValues, ['now', '3m', '6m']);
+  assert.match(latestHtml, /id="horizon-selector"[^>]*\bhidden\b/);
+  assert.match(latestHtml, /<details class="daily-details" id="daily-details">/);
+
+  const elements = new Map();
+  const originalGetElementById = global.document.getElementById;
+  global.document.getElementById = (id) => {
+    if (!elements.has(id)) {
+      elements.set(id, createMockElement());
+    }
+    return elements.get(id);
+  };
+
+  try {
+    tarot.setReadingSelection('love', '3m');
+    assert.equal(elements.get('horizon-selector').hidden, false);
+    assert.equal(elements.get('mode-daily').textContent, '연애운 카드 뽑기');
+
+    tarot.setReadingSelection('daily', 'now');
+    assert.equal(elements.get('horizon-selector').hidden, true);
+    assert.equal(elements.get('mode-daily').textContent, '오늘의 운세 보기');
+  } finally {
+    global.document.getElementById = originalGetElementById;
+  }
+});
+
+test('non-daily topic readings use TOPIC_READINGS with graceful fallback, period-specific question, and homepage share URL', () => {
+  const prevTopicReadings = globalThis.TOPIC_READINGS;
+  const elements = new Map();
+  const originalGetElementById = global.document.getElementById;
+  global.document.getElementById = (id) => {
+    if (!elements.has(id)) {
+      elements.set(id, createMockElement());
+    }
+    return elements.get(id);
+  };
+
+  try {
+    const card = tarot.getDailyCardContent('major-00');
+
+    // Graceful fallback when TOPIC_READINGS has no entry for the card
+    globalThis.TOPIC_READINGS = {};
+    assert.equal(tarot.getReadingOneLine(card, 'love'), card.dailyAdvice);
+
+    // Contracted TOPIC_READINGS data
+    globalThis.TOPIC_READINGS = {
+      'major-00': {
+        love: '가벼운 호기심이 새로운 대화의 물꼬를 틉니다.',
+        money: '익숙한 지출 습관을 한 번 더 점검해볼 때입니다.',
+        situation: '완벽한 준비보다 작은 첫걸음이 흐름을 바꿉니다.'
+      }
+    };
+
+    assert.equal(
+      tarot.getReadingOneLine(card, 'love'),
+      '가벼운 호기심이 새로운 대화의 물꼬를 틉니다.'
+    );
+
+    // Render non-daily result: collapsed details, no daily message, period question shown
+    global.document.getElementById('daily-details').open = true;
+    tarot.renderDailyCardSection(card, { topic: 'love', horizon: '3m' });
+    assert.equal(elements.get('res-daily-topic-badge').textContent, '연애운 · 3개월');
+    assert.equal(elements.get('res-daily-advice').textContent, '가벼운 호기심이 새로운 대화의 물꼬를 틉니다.');
+    assert.equal(elements.get('daily-details').open, false);
+    assert.equal(elements.get('daily-message-block').hidden, true);
+    assert.equal(elements.get('daily-question-block').hidden, false);
+    assert.equal(elements.get('res-daily-message').textContent, '');
+    assert.match(elements.get('res-daily-question').textContent, /3개월/);
+
+    // Period-specific questions differ across now / 3m / 6m
+    const qNow = tarot.getTopicCheckQuestion('money', 'now');
+    const q3m = tarot.getTopicCheckQuestion('money', '3m');
+    const q6m = tarot.getTopicCheckQuestion('money', '6m');
+    assert.notEqual(qNow, q3m);
+    assert.notEqual(q3m, q6m);
+    assert.equal(tarot.getTopicCheckQuestion('daily', 'now'), '');
+
+    // Share text includes topic/horizon, one-line flow, and always homepage URL
+    const shareText = tarot.getDailyShareText(card, { topic: 'love', horizon: '6m' });
+    assert.match(shareText, /오늘과 너의 타로 \| 연애운 · 6개월/);
+    assert.match(shareText, /한 줄 흐름: 가벼운 호기심이 새로운 대화의 물꼬를 틉니다\./);
+    assert.match(shareText, /https:\/\/tarot-zeta-two\.vercel\.app\/?/);
+
+    const payload = tarot.buildDailyKakaoSharePayload(card, { topic: 'love', horizon: '6m' });
+    assert.equal(payload.link.webUrl, 'https://tarot-zeta-two.vercel.app/');
+    assert.equal(payload.link.mobileWebUrl, 'https://tarot-zeta-two.vercel.app/');
+    assert.equal(payload.buttonTitle, '오늘과 너의 타로 보기');
+  } finally {
+    if (prevTopicReadings === undefined) {
+      delete globalThis.TOPIC_READINGS;
+    } else {
+      globalThis.TOPIC_READINGS = prevTopicReadings;
+    }
+    global.document.getElementById = originalGetElementById;
+    tarot.setReadingSelection('daily', 'now');
+  }
+});
+
+test('every card includes a separate one-line reading for each topic', () => {
+  const readings = require('../data/topic-readings.js');
+  const cardIds = tarot.buildDeck().map((card) => card.id);
+  assert.deepEqual(Object.keys(readings).sort(), cardIds.sort());
+  for (const id of cardIds) {
+    const { love, money, situation } = readings[id];
+    for (const line of [love, money, situation]) {
+      assert.ok(typeof line === 'string' && line.trim().length > 0, id);
+    }
+    assert.equal(new Set([love, money, situation]).size, 3, id);
   }
 });
