@@ -38,6 +38,47 @@
                         </span>
                         <span class="landing-emblem-moon bottom">☽</span>
                     </div>
+
+                    <fieldset class="reading-selector" id="topic-selector">
+                        <legend class="reading-selector-label">어떤 흐름을 볼까요?</legend>
+                        <div class="reading-radio-grid topic-grid" role="radiogroup" aria-label="타로 주제 선택">
+                            <label class="reading-radio-option is-checked">
+                                <input type="radio" name="reading-topic" value="daily" checked>
+                                <span>오늘의 운세</span>
+                            </label>
+                            <label class="reading-radio-option">
+                                <input type="radio" name="reading-topic" value="love">
+                                <span>연애운</span>
+                            </label>
+                            <label class="reading-radio-option">
+                                <input type="radio" name="reading-topic" value="money">
+                                <span>재물운</span>
+                            </label>
+                            <label class="reading-radio-option">
+                                <input type="radio" name="reading-topic" value="situation">
+                                <span>현재 상황</span>
+                            </label>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="reading-selector" id="horizon-selector" hidden>
+                        <legend class="reading-selector-label">어느 기간을 볼까요?</legend>
+                        <div class="reading-radio-grid horizon-grid" role="radiogroup" aria-label="기간 선택">
+                            <label class="reading-radio-option is-checked">
+                                <input type="radio" name="reading-horizon" value="now" checked>
+                                <span>지금</span>
+                            </label>
+                            <label class="reading-radio-option">
+                                <input type="radio" name="reading-horizon" value="3m">
+                                <span>3개월</span>
+                            </label>
+                            <label class="reading-radio-option">
+                                <input type="radio" name="reading-horizon" value="6m">
+                                <span>6개월</span>
+                            </label>
+                        </div>
+                    </fieldset>
+
                     <button type="button" id="mode-daily" class="btn-primary landing-cta">오늘의 운세 보기</button>
                 </div>
 
@@ -280,7 +321,7 @@
         <section id="daily" class="screen">
             <div class="container no-padding">
                 <div class="item-content daily-header">
-                    <h2 class="item-title">오늘의 운세</h2>
+                    <h2 class="item-title" id="daily-screen-title">오늘의 운세</h2>
                 </div>
 
                 <div class="daily-spread-stage" id="daily-spread-stage">
@@ -296,6 +337,11 @@
                 </div>
 
                 <section class="item-content daily-result-panel" id="daily-result-panel" tabindex="-1" aria-labelledby="res-daily-name" hidden>
+                    <div class="daily-headline-box card-frame thin" id="daily-headline-box">
+                        <p class="daily-topic-badge" id="res-daily-topic-badge">오늘의 운세</p>
+                        <p class="daily-headline-label" id="res-daily-advice-label">한 줄 흐름</p>
+                        <p class="daily-headline-text" id="res-daily-advice"></p>
+                    </div>
                     <div class="daily-stage-wrapper">
                         <div class="stage-aura" aria-hidden="true"></div>
                         <div class="stage-sparkles" aria-hidden="true">
@@ -326,27 +372,30 @@
                             </div>
                         </div>
                     </div>
-                    <div class="card-info-box card-frame thin daily-reading-box" id="daily-reading-box">
-                        <div class="info-block interpretation-block">
-                            <h4 class="info-label">오늘의 메시지</h4>
-                            <p class="info-desc" id="res-daily-message"></p>
+                    <details class="daily-details" id="daily-details">
+                        <summary class="daily-details-summary" id="daily-details-summary">카드 상세 보기</summary>
+                        <div class="card-info-box card-frame thin daily-reading-box" id="daily-reading-box">
+                            <div class="info-block interpretation-block" id="daily-message-block">
+                                <h4 class="info-label">오늘의 메시지</h4>
+                                <p class="info-desc" id="res-daily-message"></p>
+                            </div>
+                            <hr class="gold-divider" id="daily-message-divider">
+                            <div class="info-block interpretation-block" id="daily-question-block" hidden>
+                                <h4 class="info-label" id="res-daily-question-label">지금 점검해볼 질문</h4>
+                                <p class="info-desc" id="res-daily-question"></p>
+                            </div>
+                            <hr class="gold-divider" id="daily-question-divider" hidden>
+                            <div class="info-block">
+                                <h4 class="info-label">기본 의미</h4>
+                                <p class="info-meaning" id="res-daily-meaning">시작, 가능성, 자유, 호기심</p>
+                            </div>
+                            <hr class="gold-divider">
+                            <div class="info-block">
+                                <h4 class="info-label">그림 속 상징</h4>
+                                <p class="info-desc" id="res-daily-symbolism"></p>
+                            </div>
                         </div>
-                        <hr class="gold-divider">
-                        <div class="info-block identity-block">
-                            <h4 class="info-label">오늘의 한 줄 조언</h4>
-                            <p class="card-tagline" id="res-daily-advice"></p>
-                        </div>
-                        <hr class="gold-divider">
-                        <div class="info-block">
-                            <h4 class="info-label">기본 의미</h4>
-                            <p class="info-meaning" id="res-daily-meaning">시작, 가능성, 자유, 호기심</p>
-                        </div>
-                        <hr class="gold-divider">
-                        <div class="info-block">
-                            <h4 class="info-label">그림 속 상징</h4>
-                            <p class="info-desc" id="res-daily-symbolism"></p>
-                        </div>
-                    </div>
+                    </details>
                 </section>
 
                 <div class="bottom-actions padding-x">
@@ -388,6 +437,7 @@
     <script src="config.js"></script>
     <script src="data/card-content.js"></script>
     <script src="data/minor-arcana-content.js"></script>
+    <script src="data/topic-readings.js"></script>
     <script src="script.js"></script>
 </body>
 

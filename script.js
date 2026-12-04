@@ -30,6 +30,140 @@ const DEFAULT_SHARE_BASE_URL = 'https://tarot-zeta-two.vercel.app/';
 const DEFAULT_COUPANG_PARTNERS_LINK = 'https://link.coupang.com/a/i3LZplPsqq';
 const KAKAO_SDK_MESSAGE = '카카오 공유를 열었어요.';
 const KAKAO_ADFIT_SCRIPT_SRC = 'https://t1.daumcdn.net/kas/static/ba.min.js';
+
+const DAILY_TOPICS = {
+  daily: {
+    id: 'daily',
+    label: '오늘의 운세',
+    shareTitle: '오늘의 타로 운세',
+    ctaLabel: '오늘의 운세 보기',
+    hasHorizon: false
+  },
+  love: {
+    id: 'love',
+    label: '연애운',
+    shareTitle: '연애운 타로',
+    ctaLabel: '연애운 카드 뽑기',
+    hasHorizon: true
+  },
+  money: {
+    id: 'money',
+    label: '재물운',
+    shareTitle: '재물운 타로',
+    ctaLabel: '재물운 카드 뽑기',
+    hasHorizon: true
+  },
+  situation: {
+    id: 'situation',
+    label: '현재 상황',
+    shareTitle: '현재 상황 타로',
+    ctaLabel: '현재 상황 카드 뽑기',
+    hasHorizon: true
+  }
+};
+
+const READING_HORIZONS = {
+  now: { id: 'now', label: '지금', questionHeading: '지금 점검해볼 질문' },
+  '3m': { id: '3m', label: '3개월', questionHeading: '3개월 흐름을 위한 점검 질문' },
+  '6m': { id: '6m', label: '6개월', questionHeading: '6개월 흐름을 위한 점검 질문' }
+};
+
+const TOPIC_CHECK_QUESTIONS = {
+  love: {
+    now: '지금 이 관계나 마음에서 내가 가장 먼저 솔직하게 확인하고 싶은 감정은 무엇인가요?',
+    '3m': '앞으로 3개월 동안 관계의 온도를 지키기 위해 내가 조금씩 바꿔보고 싶은 태도는 무엇인가요?',
+    '6m': '6개월 뒤에도 이 인연과 마음이 편안하려면 지금 어떤 기준과 경계를 세워두면 좋을까요?'
+  },
+  money: {
+    now: '지금 내 소비와 수입의 흐름에서 가장 먼저 정리하거나 점검해야 할 지점은 어디인가요?',
+    '3m': '앞으로 3개월 동안 생활의 안정감을 높이기 위해 줄이거나 재배치해볼 수 있는 지출 습관은 무엇인가요?',
+    '6m': '6개월 뒤의 여유를 위해 지금부터 꾸준히 쌓아두고 싶은 일의 기반이나 생활 리듬은 무엇인가요?'
+  },
+  situation: {
+    now: '지금 눈앞에 놓인 일들 중 내가 당장 힘을 집중해야 할 가장 중요한 한 가지는 무엇인가요?',
+    '3m': '앞으로 3개월 동안 이 상황을 원하는 방향으로 옮기기 위해 시도해볼 작은 변화는 무엇인가요?',
+    '6m': '6개월 뒤 이 시기를 돌아봤을 때 잘 선택했다고 느끼려면 지금 어떤 기준으로 우선순위를 정할까요?'
+  }
+};
+
+function getTopicReadingsData() {
+  if (typeof globalThis !== 'undefined' && globalThis.TOPIC_READINGS && typeof globalThis.TOPIC_READINGS === 'object') {
+    return globalThis.TOPIC_READINGS;
+  }
+
+  try {
+    const loaded = require('./data/topic-readings.js');
+    if (loaded && typeof loaded === 'object') {
+      return loaded.TOPIC_READINGS || loaded;
+    }
+  } catch (error) {
+    return {};
+  }
+
+  return {};
+}
+
+function normalizeReadingTopic(topic) {
+  return Object.prototype.hasOwnProperty.call(DAILY_TOPICS, topic) ? topic : 'daily';
+}
+
+function normalizeReadingHorizon(horizon) {
+  return Object.prototype.hasOwnProperty.call(READING_HORIZONS, horizon) ? horizon : 'now';
+}
+
+function getReadingLabel(topic = 'daily', horizon = 'now') {
+  const normalizedTopic = normalizeReadingTopic(topic);
+  const topicConfig = DAILY_TOPICS[normalizedTopic];
+
+  if (!topicConfig.hasHorizon) {
+    return topicConfig.label;
+  }
+
+  const normalizedHorizon = normalizeReadingHorizon(horizon);
+  return `${topicConfig.label} · ${READING_HORIZONS[normalizedHorizon].label}`;
+}
+
+function getReadingOneLine(card, topic = 'daily') {
+  if (!card) {
+    return '';
+  }
+
+  const normalizedTopic = normalizeReadingTopic(topic);
+  if (normalizedTopic === 'daily') {
+    return card.dailyAdvice || '';
+  }
+
+  const topicReadings = getTopicReadingsData();
+  const topicLine = topicReadings?.[card.id]?.[normalizedTopic];
+  if (typeof topicLine === 'string' && topicLine.trim()) {
+    return topicLine.trim();
+  }
+
+  if (card.dailyAdvice) {
+    return card.dailyAdvice;
+  }
+
+  if (Array.isArray(card.keywords) && card.keywords.length) {
+    return `${card.keywords.slice(0, 2).join(', ')}의 흐름을 차분히 살펴보세요.`;
+  }
+
+  return '카드가 보여주는 핵심 흐름을 천천히 살펴보세요.';
+}
+
+function getTopicCheckQuestion(topic = 'daily', horizon = 'now') {
+  const normalizedTopic = normalizeReadingTopic(topic);
+  if (normalizedTopic === 'daily') {
+    return '';
+  }
+
+  const normalizedHorizon = normalizeReadingHorizon(horizon);
+  return TOPIC_CHECK_QUESTIONS[normalizedTopic]?.[normalizedHorizon] || '';
+}
+
+function getTopicQuestionHeading(horizon = 'now') {
+  const normalizedHorizon = normalizeReadingHorizon(horizon);
+  return READING_HORIZONS[normalizedHorizon].questionHeading;
+}
 const CARD_IMAGE_FILES = {
   0: 'img/00-TheFool.png',
   1: 'img/01-TheMagician.png',
@@ -63,6 +197,10 @@ let selectedDailyCardIndex = null;
 let isDailyPicking = false;
 let dailyRound = 0;
 let suppressNextSpreadClick = false;
+let currentReadingTopic = 'daily';
+let currentReadingHorizon = 'now';
+let activeReadingTopic = 'daily';
+let activeReadingHorizon = 'now';
 
 function sumDigits(number) {
   return String(Math.abs(number))
@@ -768,40 +906,60 @@ function getDailyShareLabel(card) {
   return `${card.name} (${card.englishName})`;
 }
 
-function getDailyShareText(card) {
+function getDailyShareText(card, options = {}) {
   if (!card) {
     return '';
   }
 
+  const topic = normalizeReadingTopic(options?.topic ?? 'daily');
+  const horizon = normalizeReadingHorizon(options?.horizon ?? 'now');
   const shareUrl = getShareUrl();
 
+  if (topic === 'daily') {
+    return [
+      `${SERVICE_TITLE} | 오늘의 타로 운세`,
+      '',
+      `오늘의 카드: ${getDailyShareLabel(card)}`,
+      `기본 의미: ${(card.keywords || []).join(', ')}`,
+      `한 줄 조언: ${card.dailyAdvice || ''}`,
+      '',
+      '오늘의 타로 운세를 확인해보세요.',
+      shareUrl
+    ].join('\n');
+  }
+
+  const topicLabel = getReadingLabel(topic, horizon);
+  const oneLine = getReadingOneLine(card, topic);
+
   return [
-    `${SERVICE_TITLE} | 오늘의 타로 운세`,
+    `${SERVICE_TITLE} | ${topicLabel}`,
     '',
-    `오늘의 카드: ${getDailyShareLabel(card)}`,
+    `뽑은 카드: ${getDailyShareLabel(card)}`,
+    `한 줄 흐름: ${oneLine}`,
     `기본 의미: ${(card.keywords || []).join(', ')}`,
-    `한 줄 조언: ${card.dailyAdvice || ''}`,
     '',
-    '오늘의 타로 운세를 확인해보세요.',
+    '타로로 지금의 흐름을 확인해보세요.',
     shareUrl
   ].join('\n');
 }
 
-function buildDailyKakaoSharePayload(card) {
+function buildDailyKakaoSharePayload(card, options = {}) {
   if (!card) {
     return null;
   }
 
+  const topic = normalizeReadingTopic(options?.topic ?? 'daily');
+  const horizon = normalizeReadingHorizon(options?.horizon ?? 'now');
   const shareUrl = getShareUrl();
 
   return {
     objectType: 'text',
-    text: getDailyShareText(card),
+    text: getDailyShareText(card, { topic, horizon }),
     link: {
       mobileWebUrl: shareUrl,
       webUrl: shareUrl
     },
-    buttonTitle: '오늘의 타로 보기'
+    buttonTitle: topic === 'daily' ? '오늘의 타로 보기' : '오늘과 너의 타로 보기'
   };
 }
 
@@ -862,6 +1020,11 @@ function renderDailyCardSection(card, options = {}) {
     return;
   }
 
+  const topic = normalizeReadingTopic(options?.topic ?? activeReadingTopic);
+  const horizon = normalizeReadingHorizon(options?.horizon ?? activeReadingHorizon);
+  const isDailyTopic = topic === 'daily';
+
+  setElementText('res-daily-topic-badge', getReadingLabel(topic, horizon));
   setElementText('res-daily-num', getDailyBadgeText(card));
   setElementText('res-daily-name', card.name);
   setElementText(
@@ -870,17 +1033,46 @@ function renderDailyCardSection(card, options = {}) {
   );
   const symbolism = [card.symbolismDescription, card.symbolismInterpretation].filter(Boolean).join(' ');
   setElementText('res-daily-symbolism', symbolism);
-  setElementText('res-daily-message', card.dailyMessage || '');
-  setElementText('res-daily-advice', card.dailyAdvice || '');
+  setElementText('res-daily-advice', getReadingOneLine(card, topic));
+  setElementText('res-daily-message', isDailyTopic ? card.dailyMessage || '' : '');
+  setElementText('res-daily-question-label', isDailyTopic ? '' : getTopicQuestionHeading(horizon));
+  setElementText('res-daily-question', isDailyTopic ? '' : getTopicCheckQuestion(topic, horizon));
   setImageSource('res-daily-art', card.imagePath, `${card.name} 카드 이미지`);
 
   if (typeof document !== 'undefined') {
     const badgeEl = document.getElementById('res-daily-num');
+    const resultPanel = document.getElementById('daily-result-panel');
     const stageCard = document.getElementById('daily-card-visual');
     const readingBox = document.getElementById('daily-reading-box');
+    const detailsEl = document.getElementById('daily-details');
+    const shareBtn = document.getElementById('share-daily');
+    const isRevealing = Boolean(options.animateFlip);
+
+    if (detailsEl) {
+      detailsEl.open = false;
+    }
+
+    setElementHidden(document.getElementById('daily-message-block'), !isDailyTopic);
+    setElementHidden(document.getElementById('daily-message-divider'), !isDailyTopic);
+    setElementHidden(document.getElementById('daily-question-block'), isDailyTopic);
+    setElementHidden(document.getElementById('daily-question-divider'), isDailyTopic);
+
+    if (shareBtn) {
+      shareBtn.textContent = isDailyTopic
+        ? '카카오톡으로 오늘의 운세 공유하기'
+        : '카카오톡으로 타로 결과 공유하기';
+    }
+
     badgeEl?.classList.toggle('is-minor-badge', card.arcana === 'minor');
-    setElementHidden(document.getElementById('daily-result-panel'), false);
-    setElementHidden(document.getElementById('share-daily'), false);
+    setElementHidden(resultPanel, false);
+    if (isRevealing) {
+      resultPanel?.setAttribute('aria-hidden', 'true');
+    } else {
+      resultPanel?.removeAttribute('aria-hidden');
+    }
+    setElementHidden(document.getElementById('daily-headline-box'), isRevealing);
+    setElementHidden(detailsEl, isRevealing);
+    setElementHidden(shareBtn, isRevealing);
 
     if (!options.animateFlip) {
       stageCard?.classList.remove('is-ceremony-entering');
@@ -1161,6 +1353,8 @@ function handleDailyPick(cardId = selectedDailyCardId, pickedButton = null) {
   isDailyPicking = true;
   currentDailyCard = card;
   const round = dailyRound;
+  const roundTopic = activeReadingTopic;
+  const roundHorizon = activeReadingHorizon;
 
   if (typeof document !== 'undefined') {
     document.querySelectorAll('.spread-card').forEach((button) => {
@@ -1183,7 +1377,7 @@ function handleDailyPick(cardId = selectedDailyCardId, pickedButton = null) {
     const readingBox = typeof document !== 'undefined' ? document.getElementById('daily-reading-box') : null;
 
     spreadStage?.classList.add('is-drawing');
-    renderDailyCardSection(card, { animateFlip: true });
+    renderDailyCardSection(card, { animateFlip: true, topic: roundTopic, horizon: roundHorizon });
     setDailyShareFeedback('');
 
     // 1단계: 중앙 스테이지에 카드 뒷면 상태로 등장
@@ -1202,8 +1396,12 @@ function handleDailyPick(cardId = selectedDailyCardId, pickedButton = null) {
       isDailyPicking = false;
 
       if (typeof document !== 'undefined') {
+        setElementHidden(document.getElementById('daily-headline-box'), false);
+        setElementHidden(document.getElementById('daily-details'), false);
+        setElementHidden(document.getElementById('share-daily'), false);
         setElementHidden(document.getElementById('daily-redraw'), false);
         const resultPanel = document.getElementById('daily-result-panel');
+        resultPanel?.removeAttribute('aria-hidden');
         resultPanel?.focus?.({ preventScroll: true });
         resultPanel?.scrollIntoView?.({
           behavior: 'smooth',
@@ -1226,21 +1424,72 @@ function handleDailyPick(cardId = selectedDailyCardId, pickedButton = null) {
   }
 }
 
-function openDailyScreen() {
+function syncLandingReadingControls() {
+  if (typeof document === 'undefined') {
+    return;
+  }
+
+  const topicConfig = DAILY_TOPICS[currentReadingTopic] || DAILY_TOPICS.daily;
+  const horizonSelector = document.getElementById('horizon-selector');
+  const ctaButton = document.getElementById('mode-daily');
+
+  setElementHidden(horizonSelector, !topicConfig.hasHorizon);
+
+  if (ctaButton) {
+    ctaButton.textContent = topicConfig.ctaLabel;
+  }
+
+  if (typeof document.querySelectorAll === 'function') {
+    document.querySelectorAll('input[name="reading-topic"]').forEach((input) => {
+      const isChecked = input.value === currentReadingTopic;
+      input.checked = isChecked;
+      input.closest?.('.reading-radio-option')?.classList.toggle('is-checked', isChecked);
+    });
+
+    document.querySelectorAll('input[name="reading-horizon"]').forEach((input) => {
+      const isChecked = input.value === currentReadingHorizon;
+      input.checked = isChecked;
+      input.closest?.('.reading-radio-option')?.classList.toggle('is-checked', isChecked);
+    });
+  }
+}
+
+function setReadingSelection(topic = currentReadingTopic, horizon = currentReadingHorizon) {
+  currentReadingTopic = normalizeReadingTopic(topic);
+  currentReadingHorizon = normalizeReadingHorizon(horizon);
+  syncLandingReadingControls();
+
+  return {
+    topic: currentReadingTopic,
+    horizon: currentReadingHorizon
+  };
+}
+
+function openDailyScreen(options = {}) {
   dailyRound += 1;
   isDailyPicking = false;
   suppressNextSpreadClick = false;
   currentDailyCard = null;
   selectedDailyCardId = null;
   selectedDailyCardIndex = null;
+
+  activeReadingTopic = normalizeReadingTopic(options?.topic ?? currentReadingTopic);
+  activeReadingHorizon = normalizeReadingHorizon(options?.horizon ?? currentReadingHorizon);
+
+  setElementText('daily-screen-title', getReadingLabel(activeReadingTopic, activeReadingHorizon));
   setDailyShareFeedback('');
   updateDailySelectionStatus(null);
 
   const spreadStage = typeof document !== 'undefined' ? document.getElementById('daily-spread-stage') : null;
   const resultPanel = typeof document !== 'undefined' ? document.getElementById('daily-result-panel') : null;
+  const detailsEl = typeof document !== 'undefined' ? document.getElementById('daily-details') : null;
   const shareBtn = typeof document !== 'undefined' ? document.getElementById('share-daily') : null;
   const redrawBtn = typeof document !== 'undefined' ? document.getElementById('daily-redraw') : null;
   const spreadTrack = typeof document !== 'undefined' ? document.getElementById('daily-spread') : null;
+
+  if (detailsEl) {
+    detailsEl.open = false;
+  }
 
   spreadStage?.classList.remove('is-drawing');
   spreadTrack?.classList.remove('is-shuffling', 'is-dragging');
@@ -1263,21 +1512,26 @@ function openDailyScreen() {
   }
 }
 
-async function shareDailyCard(card = currentDailyCard) {
+async function shareDailyCard(card = currentDailyCard, options = {}) {
   if (!card) {
     setDailyShareFeedback(APP_COPY.messages?.shareUnavailable || '공유할 결과가 아직 없어요.');
     return 'unavailable';
   }
 
   const round = dailyRound;
-  const shareText = getDailyShareText(card);
+  const topic = normalizeReadingTopic(options?.topic ?? activeReadingTopic);
+  const horizon = normalizeReadingHorizon(options?.horizon ?? activeReadingHorizon);
+  const shareOptions = { topic, horizon };
+  const shareText = getDailyShareText(card, shareOptions);
   const shareUrl = getShareUrl();
-  const kakaoPayload = buildDailyKakaoSharePayload(card);
+  const kakaoPayload = buildDailyKakaoSharePayload(card, shareOptions);
 
   if (kakaoPayload && initKakaoShare() && typeof window !== 'undefined' && window.Kakao?.Share?.sendDefault) {
     try {
       window.Kakao.Share.sendDefault(kakaoPayload);
-      setDailyShareFeedback(KAKAO_SDK_MESSAGE);
+      if (round === dailyRound) {
+        setDailyShareFeedback(KAKAO_SDK_MESSAGE);
+      }
       return 'kakao';
     } catch (error) {
       // SDK 설정/도메인 오류 시 fallback으로 내려간다.
@@ -1287,7 +1541,7 @@ async function shareDailyCard(card = currentDailyCard) {
   if (typeof navigator !== 'undefined' && navigator.share) {
     try {
       await navigator.share({
-        title: `${SERVICE_TITLE} | 오늘의 타로 운세`,
+        title: `${SERVICE_TITLE} | ${topic === 'daily' ? '오늘의 타로 운세' : getReadingLabel(topic, horizon)}`,
         text: shareText,
         url: shareUrl
       });
@@ -1327,7 +1581,10 @@ async function shareDailyCard(card = currentDailyCard) {
 }
 
 function handleDailyShare() {
-  return shareDailyCard(currentDailyCard);
+  return shareDailyCard(currentDailyCard, {
+    topic: activeReadingTopic,
+    horizon: activeReadingHorizon
+  });
 }
 
 async function shareProfile(profile) {
@@ -1392,6 +1649,8 @@ function resetView() {
   selectedDailyCardId = null;
   selectedDailyCardIndex = null;
   isDailyPicking = false;
+  activeReadingTopic = currentReadingTopic;
+  activeReadingHorizon = currentReadingHorizon;
 
   const birthYearInput = document.getElementById('birth-year');
   const birthMonthInput = document.getElementById('birth-month');
@@ -1532,22 +1791,40 @@ function bindEvents() {
   startButton?.addEventListener('click', handleStart);
   restartButton?.addEventListener('click', resetView);
   shareButton?.addEventListener('click', handleShare);
-  modeDailyButton?.addEventListener('click', openDailyScreen);
+  modeDailyButton?.addEventListener('click', () => {
+    openDailyScreen();
+  });
   dailyDrawConfirmButton?.addEventListener('click', () => {
     handleDailyPick(selectedDailyCardId);
   });
   dailyReshuffleButton?.addEventListener('click', reshuffleDailySpread);
   dailyShareButton?.addEventListener('click', handleDailyShare);
-  dailyRedrawButton?.addEventListener('click', openDailyScreen);
+  dailyRedrawButton?.addEventListener('click', () => {
+    openDailyScreen({
+      topic: activeReadingTopic,
+      horizon: activeReadingHorizon
+    });
+  });
   dailyRestartButton?.addEventListener('click', () => {
     resetView();
     modeDailyButton?.focus?.();
+  });
+  document.querySelectorAll('input[name="reading-topic"]').forEach((input) => {
+    input?.addEventListener('change', (event) => {
+      setReadingSelection(event.target.value, currentReadingHorizon);
+    });
+  });
+  document.querySelectorAll('input[name="reading-horizon"]').forEach((input) => {
+    input?.addEventListener('change', (event) => {
+      setReadingSelection(currentReadingTopic, event.target.value);
+    });
   });
   [birthYearInput, birthMonthInput, birthDayInput].forEach((input) => {
     input?.addEventListener('input', handleBirthFieldInput);
     input?.addEventListener('blur', handleBirthFieldBlur);
   });
 
+  syncLandingReadingControls();
   bindProfileNavigation();
   bindDailySpreadDrag();
 }
@@ -1604,6 +1881,13 @@ const exported = {
   handleShare,
   handleDailyShare,
   openDailyScreen,
+  setReadingSelection,
+  syncLandingReadingControls,
+  normalizeReadingTopic,
+  normalizeReadingHorizon,
+  getReadingLabel,
+  getReadingOneLine,
+  getTopicCheckQuestion,
   selectDailySpreadCard,
   handleDailyCardTap,
   reshuffleDailySpread,

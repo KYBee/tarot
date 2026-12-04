@@ -228,6 +228,86 @@ body {
     width: 100%;
 }
 
+.reading-selector {
+    width: 100%;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    text-align: left;
+}
+
+.reading-selector-label {
+    display: block;
+    width: 100%;
+    margin-bottom: 10px;
+    color: var(--accent-gold);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-align: center;
+}
+
+.reading-radio-grid {
+    display: grid;
+    gap: 10px;
+    width: 100%;
+}
+
+.topic-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.horizon-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.reading-radio-option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-soft);
+    font-size: 0.94rem;
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.reading-radio-option input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    pointer-events: none;
+}
+
+.reading-radio-option:hover {
+    border-color: rgba(212, 175, 55, 0.45);
+    color: var(--text-main);
+}
+
+.reading-radio-option.is-checked,
+.reading-radio-option:has(input:checked) {
+    border-color: var(--accent-gold);
+    background: rgba(212, 175, 55, 0.16);
+    color: var(--accent-gold-strong);
+    font-weight: 700;
+    box-shadow: 0 0 16px rgba(212, 175, 55, 0.2);
+}
+
+.reading-radio-option:has(input:focus-visible) {
+    outline: 2px solid var(--accent-gold-strong);
+    outline-offset: 2px;
+}
+
 @media (max-width: 360px) {
     #landing .container {
         padding: 4px 0 8px;
@@ -1275,6 +1355,121 @@ body {
 
 .daily-result-panel {
     padding: 10px 20px 10px;
+    gap: 16px;
+}
+
+.daily-headline-box {
+    width: 100%;
+    max-width: 440px;
+    padding: 24px 22px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    background: linear-gradient(180deg, rgba(35, 18, 58, 0.92), rgba(18, 10, 31, 0.96));
+    border-color: rgba(212, 175, 55, 0.42);
+}
+
+.daily-topic-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(212, 175, 55, 0.42);
+    background: rgba(212, 175, 55, 0.12);
+    color: var(--accent-gold-strong);
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.daily-headline-label {
+    color: var(--text-dim);
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+}
+
+.daily-headline-text {
+    color: var(--text-main);
+    font-size: clamp(1.22rem, 4.8vw, 1.42rem);
+    font-weight: 700;
+    line-height: 1.65;
+    word-break: keep-all;
+}
+
+.daily-details {
+    width: 100%;
+    max-width: 440px;
+}
+
+.daily-details-summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 16px 20px;
+    border-radius: 16px;
+    border: 1px solid var(--glass-border);
+    background: rgba(24, 13, 41, 0.86);
+    color: var(--accent-gold-strong);
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.daily-details-summary::-webkit-details-marker {
+    display: none;
+}
+
+.daily-details-summary::after {
+    content: '+';
+    font-size: 1.2rem;
+    line-height: 1;
+    color: var(--accent-gold);
+}
+
+.daily-details[open] .daily-details-summary {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    border-bottom-color: rgba(212, 175, 55, 0.16);
+}
+
+.daily-details[open] .daily-details-summary::after {
+    content: '−';
+}
+
+.daily-details .daily-reading-box {
+    max-width: none;
+    border-top: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    padding: 26px 22px;
+}
+
+.daily-details .daily-reading-box .info-block {
+    gap: 10px;
+}
+
+.daily-details .daily-reading-box .info-label {
+    font-size: 0.82rem;
+    letter-spacing: 0.1em;
+}
+
+.daily-details .daily-reading-box .info-desc,
+.daily-details .daily-reading-box .info-meaning {
+    font-size: 1.02rem;
+    line-height: 1.82;
+    letter-spacing: 0.012em;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+
+.daily-details .daily-reading-box .gold-divider {
+    margin: 22px 0;
 }
 
 .daily-stage-wrapper {
