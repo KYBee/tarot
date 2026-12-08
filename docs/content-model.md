@@ -110,7 +110,9 @@
 ### 오늘의 운세 (78장)
 
 - 메이저 22장(`data/card-content.js`)과 마이너 56장(`data/minor-arcana-content.js`) 모두 `keywords`, `symbolismDescription`, `dailyMessage`, `dailyAdvice`를 가지며, 메이저 카드는 `symbolismInterpretation`을 함께 연결해 그림 속 상징과 해석 의미를 함께 보여준다.
-- 정방향만 사용하며, 카드 비주얼·오늘의 메시지·오늘의 한 줄 조언·기본 의미·그림 속 상징 순서로 보여준다.
+- 정방향만 사용한다. 결과는 한 줄 흐름, 카드 그림, 접힌 상세 해석 순서로 보여준다.
+- 오늘의 운세는 `dailyAdvice`를 한 줄 흐름으로 쓴다. 연애운·재물운·현재 상황은 `data/topic-readings.js`의 카드 ID별 문장을 사용한다.
+- 지금·3개월·6개월은 돌아볼 범위다. 기간에 맞춘 점검 질문을 제공하며, 특정 사건이나 수익을 단정하지 않는다.
 
 ## 7. 데이터 관리 원칙
 
