@@ -103,6 +103,39 @@ function getTopicReadingsData() {
   return {};
 }
 
+function getTopicDetailsData() {
+  if (
+    typeof globalThis !== 'undefined' &&
+    globalThis.TOPIC_READING_DETAILS &&
+    typeof globalThis.TOPIC_READING_DETAILS === 'object'
+  ) {
+    return globalThis.TOPIC_READING_DETAILS;
+  }
+
+  try {
+    const loaded = require('./data/topic-details.js');
+    if (loaded && typeof loaded === 'object') {
+      return loaded.TOPIC_READING_DETAILS || loaded;
+    }
+  } catch (error) {
+    return {};
+  }
+
+  return {};
+}
+
+function getTopicReadingDetail(card, topic = 'daily') {
+  if (!card) {
+    return '';
+  }
+
+  const normalizedTopic = normalizeReadingTopic(topic);
+  const detailTopic = normalizedTopic === 'daily' ? 'situation' : normalizedTopic;
+  const topicDetails = getTopicDetailsData();
+  const detail = topicDetails?.[card.id]?.[detailTopic];
+  return typeof detail === 'string' && detail.trim() ? detail.trim() : '';
+}
+
 function normalizeReadingTopic(topic) {
   return Object.prototype.hasOwnProperty.call(DAILY_TOPICS, topic) ? topic : 'daily';
 }
@@ -1023,6 +1056,8 @@ function renderDailyCardSection(card, options = {}) {
   const topic = normalizeReadingTopic(options?.topic ?? activeReadingTopic);
   const horizon = normalizeReadingHorizon(options?.horizon ?? activeReadingHorizon);
   const isDailyTopic = topic === 'daily';
+  const topicDetail = getTopicReadingDetail(card, topic);
+  const hasTopicDetail = Boolean(topicDetail);
 
   setElementText('res-daily-topic-badge', getReadingLabel(topic, horizon));
   setElementText('res-daily-num', getDailyBadgeText(card));
@@ -1034,6 +1069,7 @@ function renderDailyCardSection(card, options = {}) {
   const symbolism = [card.symbolismDescription, card.symbolismInterpretation].filter(Boolean).join(' ');
   setElementText('res-daily-symbolism', symbolism);
   setElementText('res-daily-advice', getReadingOneLine(card, topic));
+  setElementText('res-daily-topic-detail', topicDetail);
   setElementText('res-daily-message', isDailyTopic ? card.dailyMessage || '' : '');
   setElementText('res-daily-question-label', isDailyTopic ? '' : getTopicQuestionHeading(horizon));
   setElementText('res-daily-question', isDailyTopic ? '' : getTopicCheckQuestion(topic, horizon));
@@ -1052,6 +1088,8 @@ function renderDailyCardSection(card, options = {}) {
       detailsEl.open = false;
     }
 
+    setElementHidden(document.getElementById('daily-topic-detail-block'), !hasTopicDetail);
+    setElementHidden(document.getElementById('daily-topic-detail-divider'), !hasTopicDetail);
     setElementHidden(document.getElementById('daily-message-block'), !isDailyTopic);
     setElementHidden(document.getElementById('daily-message-divider'), !isDailyTopic);
     setElementHidden(document.getElementById('daily-question-block'), isDailyTopic);
@@ -1887,6 +1925,7 @@ const exported = {
   normalizeReadingHorizon,
   getReadingLabel,
   getReadingOneLine,
+  getTopicReadingDetail,
   getTopicCheckQuestion,
   selectDailySpreadCard,
   handleDailyCardTap,

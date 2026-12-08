@@ -1045,3 +1045,108 @@ test('every card includes a separate one-line reading for each topic', () => {
     assert.equal(new Set([love, money, situation]).size, 3, id);
   }
 });
+
+test('landing shows topic descriptions and topic-horizon-CTA order', () => {
+  const latestHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+
+  for (const desc of ['하루 흐름', '마음과 관계', '소비와 일', '고민과 선택']) {
+    assert.ok(latestHtml.includes(desc), `missing topic description: ${desc}`);
+  }
+
+  assert.ok(
+    latestHtml.indexOf('id="topic-selector"') < latestHtml.indexOf('id="horizon-selector"'),
+    'topic selector should appear before horizon selector'
+  );
+  assert.ok(
+    latestHtml.indexOf('id="horizon-selector"') < latestHtml.indexOf('id="mode-daily"'),
+    'horizon selector should appear before CTA button'
+  );
+
+});
+
+test('collapsed details show the card interpretation above the question or daily message', () => {
+  const latestHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+
+  assert.match(latestHtml, /id="daily-details-summary">해석과 카드 상징 보기<\/summary>/);
+  assert.match(latestHtml, /<script src="data\/topic-details\.js"><\/script>/);
+  assert.match(latestHtml, /id="daily-topic-detail-block"[^>]*\bhidden\b/);
+  assert.match(latestHtml, /id="res-daily-topic-detail"/);
+  assert.ok(
+    latestHtml.indexOf('id="res-daily-topic-detail"') < latestHtml.indexOf('id="res-daily-question"'),
+    'topic detail should appear before period question'
+  );
+
+  const prevTopicDetails = globalThis.TOPIC_READING_DETAILS;
+  const elements = new Map();
+  const originalGetElementById = global.document.getElementById;
+  global.document.getElementById = (id) => {
+    if (!elements.has(id)) {
+      elements.set(id, createMockElement());
+    }
+    return elements.get(id);
+  };
+
+  try {
+    const card = tarot.getDailyCardContent('major-00');
+
+    // Missing details -> hide topic detail block
+    globalThis.TOPIC_READING_DETAILS = {};
+    assert.equal(tarot.getTopicReadingDetail(card, 'love'), '');
+    tarot.renderDailyCardSection(card, { topic: 'love', horizon: 'now' });
+    assert.equal(elements.get('daily-topic-detail-block').hidden, true);
+    assert.equal(elements.get('daily-topic-detail-divider').hidden, true);
+    assert.equal(elements.get('res-daily-topic-detail').textContent, '');
+    assert.equal(elements.get('daily-question-block').hidden, false);
+
+    // Provided details -> show topic detail block for non-daily topic
+    globalThis.TOPIC_READING_DETAILS = {
+      'major-00': {
+        love: '설렘과 열린 태도가 관계에 새 공기를 불어넣는 시기입니다.',
+        money: '익숙한 방식에서 벗어나 새로운 선택지를 가볍게 탐색해보세요.',
+        situation: '완벽한 답을 기다리기보다 작은 시도를 먼저 열어두는 흐름입니다.'
+      }
+    };
+    assert.equal(
+      tarot.getTopicReadingDetail(card, 'love'),
+      '설렘과 열린 태도가 관계에 새 공기를 불어넣는 시기입니다.'
+    );
+    tarot.renderDailyCardSection(card, { topic: 'love', horizon: '3m' });
+    assert.equal(elements.get('daily-topic-detail-block').hidden, false);
+    assert.equal(elements.get('daily-topic-detail-divider').hidden, false);
+    assert.equal(
+      elements.get('res-daily-topic-detail').textContent,
+      '설렘과 열린 태도가 관계에 새 공기를 불어넣는 시기입니다.'
+    );
+    assert.equal(elements.get('daily-message-block').hidden, true);
+    assert.equal(elements.get('daily-question-block').hidden, false);
+
+    // Daily topic uses the general card detail and keeps the existing daily message
+    assert.equal(tarot.getTopicReadingDetail(card, 'daily'), globalThis.TOPIC_READING_DETAILS['major-00'].situation);
+    tarot.renderDailyCardSection(card, { topic: 'daily', horizon: 'now' });
+    assert.equal(elements.get('daily-topic-detail-block').hidden, false);
+    assert.equal(elements.get('daily-topic-detail-divider').hidden, false);
+    assert.equal(elements.get('daily-message-block').hidden, false);
+    assert.equal(elements.get('res-daily-message').textContent, card.dailyMessage);
+  } finally {
+    if (prevTopicDetails === undefined) {
+      delete globalThis.TOPIC_READING_DETAILS;
+    } else {
+      globalThis.TOPIC_READING_DETAILS = prevTopicDetails;
+    }
+    global.document.getElementById = originalGetElementById;
+  }
+});
+
+test('every card has a distinct detailed interpretation for each topic', () => {
+  const details = require('../data/topic-details.js');
+  const summaries = require('../data/topic-readings.js');
+  assert.deepEqual(Object.keys(details).sort(), tarot.buildDeck().map((card) => card.id).sort());
+  for (const [id, topics] of Object.entries(details)) {
+    assert.deepEqual(Object.keys(topics).sort(), ['love', 'money', 'situation']);
+    assert.equal(new Set(Object.values(topics)).size, 3, id);
+    for (const [topic, detail] of Object.entries(topics)) {
+      assert.ok(typeof detail === 'string' && detail.trim(), id + ' ' + topic);
+      assert.notEqual(detail, summaries[id][topic], id + ' ' + topic);
+    }
+  }
+});
