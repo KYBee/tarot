@@ -640,7 +640,11 @@ test('getDailyShareText and buildDailyKakaoSharePayload include daily card detai
   const payload = tarot.buildDailyKakaoSharePayload(card);
   assert.equal(payload.objectType, 'text');
   assert.equal(payload.link.mobileWebUrl, 'https://tarot-zeta-two.vercel.app/');
+  assert.equal(payload.link.webUrl, 'https://tarot-zeta-two.vercel.app/');
   assert.match(payload.text, /오늘의 카드: 완드 에이스/);
+
+  const latestScript = fs.readFileSync(path.join(__dirname, '..', 'script.js'), 'utf8');
+  assert.doesNotMatch(latestScript, /window\.location\?\.hash === '#daily'/);
 });
 
 test('index.html focuses landing on daily tarot CTA, hides birth input form, and orders daily reading message before symbolism', () => {

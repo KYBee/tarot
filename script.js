@@ -1838,10 +1838,6 @@ function initApp() {
   initCoupangPartners();
   initKakaoAdfit();
   bindEvents();
-  if (typeof window !== 'undefined' && window.location?.hash === '#daily') {
-    openDailyScreen();
-    return;
-  }
   showScreen('landing');
   updateProfileSteps(0);
 }
